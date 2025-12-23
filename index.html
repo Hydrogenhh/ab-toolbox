@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AB 工具箱：SRM / 最小样本量 / 多维下钻</title>
+<link rel="stylesheet" href="shared/styles.css">
+</head>
+
+<body>
+<div class="wrap">
+  <h1>AB 工具箱</h1>
+  <p class="note">右上角"三点菜单"切换：SRM 检验 / 最小样本量 / 多维下钻。</p>
+
+  <!-- Top-right menu -->
+  <div class="menuWrap">
+    <button class="dotsBtn" id="dotsBtn" aria-label="Open menu">
+      <svg class="dotsIcon" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round">
+        <circle cx="5" cy="12" r="1.8"></circle>
+        <circle cx="12" cy="12" r="1.8"></circle>
+        <circle cx="19" cy="12" r="1.8"></circle>
+      </svg>
+    </button>
+
+    <div class="dropdown" id="dropdown">
+      <div class="menuItem active" data-tab="tab-srm">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M4 19V5"></path><path d="M4 19H20"></path>
+          <path d="M7 15l3-4 3 3 5-7"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">SRM 检验</div>
+          <div class="menuSub">分流一致性卡方检验</div>
+        </div>
+      </div>
+
+      <div class="menuItem" data-tab="tab-ss">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path>
+          <path d="M9 7v10"></path><path d="M15 7v10"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">最小样本量</div>
+          <div class="menuSub">二项转化率（多实验组）</div>
+        </div>
+      </div>
+
+      <div class="menuItem" data-tab="tab-drill">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M12 2v6"></path><path d="M6 8h12"></path>
+          <path d="M5 22l7-7 7 7"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">多维下钻</div>
+          <div class="menuSub">类别总览 + 明细对比</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 1: SRM
+       ========================= -->
+  <div id="tab-srm" class="panel active">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>分组数 k（2~50）</label>
+          <input id="srm_k" type="number" min="2" max="50" value="2"/>
+        </div>
+        <div>
+          <label>显著性水平 α</label>
+          <select id="srm_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+            <option value="0.001">0.001</option>
+          </select>
+        </div>
+        <div>
+          <label>比例输入</label>
+          <input disabled value="可填 5% 或 0.05（均表示 5%）"/>
+        </div>
+        <div>
+          <label>说明</label>
+          <input disabled value="比例会归一化；若比例和>1 将提示警告"/>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="srm_build">生成分组输入</button>
+        <button type="button" class="secondary" id="srm_reset">重置为 2 组</button>
+        <button type="button" class="secondary" id="srm_fill">填充示例</button>
+      </div>
+
+      <div id="srm_warn" class="hint small" style="display:none;"></div>
+      <div id="srm_table_wrap" style="margin-top:12px;"></div>
+
+      <div class="actions">
+        <button type="button" id="srm_calc" disabled>计算 SRM p 值与结论</button>
+      </div>
+
+      <div id="srm_result" class="mutedBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 2: Sample Size (multi-arm)
+       ========================= -->
+  <div id="tab-ss" class="panel">
+    <div class="card">
+      <p class="note" style="margin-top:0;">
+        支持二项指标（转化/点击率）。可选择 1 对照组 + m 实验组；默认等分流。
+        若选择 Bonferroni，会将单次对比显著性水平设置为 α' = α / m（控制整体一类错误）。
+      </p>
+
+      <div class="row">
+        <div>
+          <label>基准转化率 p₀</label>
+          <input id="ss_p0" placeholder="如 0.046 或 4.6%"/>
+        </div>
+        <div>
+          <label>MDE（相对）</label>
+          <input id="ss_mde" placeholder="如 10% 或 0.10"/>
+        </div>
+        <div>
+          <label>显著性水平 α（整体，双侧）</label>
+          <select id="ss_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+          </select>
+        </div>
+        <div>
+          <label>Power（1-β）</label>
+          <select id="ss_power">
+            <option value="0.80" selected>0.80</option>
+            <option value="0.90">0.90</option>
+            <option value="0.95">0.95</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>实验组个数 m（对照组=1）</label>
+          <input id="ss_m" type="number" min="1" max="10" value="1"/>
+        </div>
+        <div>
+          <label>多重比较校正（对照组 vs 多实验组）</label>
+          <select id="ss_adjust">
+            <option value="none" selected>不校正（每个对比用 α）</option>
+            <option value="bonf">Bonferroni（每个对比用 α/m）</option>
+          </select>
+        </div>
+        <div>
+          <label>分流假设</label>
+          <input disabled value="默认等分流：每组占比 1/(1+m)"/>
+        </div>
+        <div>
+          <label>输出口径</label>
+          <input disabled value="保证每个实验组 vs 对照组都达到目标 power"/>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="ss_calc">计算最小样本量</button>
+        <button type="button" class="secondary" id="ss_fill">填充示例</button>
+        <button type="button" class="secondary" id="ss_reset">重置</button>
+      </div>
+
+      <div id="ss_result" class="mutedBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 3: Multi-dim drilldown
+       ========================= -->
+  <div id="tab-drill" class="panel">
+    <div class="card">
+      <p class="note" style="margin-top:0;">
+        CSV 表头必须包含：<b>组别</b>、<b>下钻类别</b>、<b>维度</b>、<b>用户数</b>，以及若干<b>指标列</b>。<br/>
+        默认把指标当作<b>比例/转化率</b>（0~1 或 %）。在每个「类别×维度×指标」内做检验：2 组用两比例 z，多组用 2×k 卡方同质性检验。<br/>
+        输出：A 类别总览（显著/不显著一眼可见）+ B 明细对比；下载结果为 UTF-8 with BOM（避免 Excel 乱码）。
+      </p>
+
+      <div class="row">
+        <div>
+          <label>上传 CSV</label>
+          <input id="dr_file" type="file" accept=".csv,text/csv"/>
+        </div>
+        <div>
+          <label>显著性水平 α</label>
+          <select id="dr_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+            <option value="0.001">0.001</option>
+          </select>
+        </div>
+        <div>
+          <label>指标识别规则</label>
+          <select id="dr_rule">
+            <option value="auto" selected>自动：0~1 或 % 认为是比例</option>
+            <option value="force_rate">强制：全部指标都按比例算</option>
+          </select>
+        </div>
+        <div>
+          <label>多重比较校正</label>
+          <select id="dr_adjust">
+            <option value="none" selected>不校正</option>
+            <option value="bonf">Bonferroni（保守）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <div class="small">解析状态</div>
+          <div id="dr_status"><span class="pill">未上传</span></div>
+        </div>
+        <div>
+          <div class="small">指标选择（解析后可选）</div>
+          <div id="dr_metricPicker" class="checkboxes"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="dr_compute" disabled>计算并展示结果</button>
+        <button type="button" id="dr_download" class="secondary" disabled>生成并下载本次结果</button>
+        <button type="button" id="dr_demo" class="secondary">下载 demo.csv</button>
+        <button type="button" id="dr_reset" class="secondary">重置</button>
+      </div>
+
+      <div id="dr_resultWrap" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="shared/utils.js"></script>
+<script src="function/srm/srm.js"></script>
+<script src="function/sample-size/sample-size.js"></script>
+<script src="function/drilldown/drilldown.js"></script>
+<script src="shared/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1492 @@
+<!--
+AB工具箱 - 单文件版本（Node 可扩展打包）
+打包时间: 2025-12-23 16:24:11
+输入: index.html
+输出: ab-toolbox-complete.html
+CSS 内联: 1
+JS 内联: 5
+说明: 该文件可直接离线打开；如存在远程资源，需联网。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AB 工具箱：SRM / 最小样本量 / 多维下钻</title>
+
+<!-- inlined: shared/styles.css -->
+<style>
+:root{
+  --bd:#e5e7eb; --txt:#111827; --muted:#6b7280; --bg:#f9fafb;
+  --warn:#b45309; --ok:#065f46; --bad:#ef4444;
+  --btn:#111827;
+}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  margin:0;
+  padding:24px;
+  color:var(--txt);
+  background:#fff;
+}
+
+.wrap{
+  max-width:1280px;
+  margin:auto;
+  position:relative;
+}
+
+h1{
+  font-size:20px;
+  margin:0 0 8px;
+}
+
+.note{
+  color:var(--muted);
+  margin:0 0 14px;
+  line-height:1.45;
+}
+
+.card{
+  border:1px solid var(--bd);
+  border-radius:12px;
+  padding:16px;
+  background:var(--bg);
+}
+
+.panel{
+  display:none;
+}
+
+.panel.active{
+  display:block;
+}
+
+/* ======= "three dots" menu (top-right) ======= */
+.menuWrap{
+  position:absolute;
+  top:0;
+  right:0;
+}
+
+.dotsBtn{
+  width:40px;
+  height:40px;
+  border-radius:10px;
+  border:1px solid var(--bd);
+  background:#fff;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.dotsBtn:hover{
+  border-color:#cbd5e1;
+}
+
+.dotsIcon{
+  width:18px;
+  height:18px;
+  display:block;
+}
+
+.dropdown{
+  position:absolute;
+  right:0;
+  top:46px;
+  min-width:210px;
+  background:#fff;
+  border:1px solid var(--bd);
+  border-radius:14px;
+  box-shadow:0 12px 30px rgba(17,24,39,.12);
+  padding:8px;
+  display:none;
+}
+
+.dropdown.open{
+  display:block;
+}
+
+.menuItem{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  padding:10px 12px;
+  border-radius:12px;
+  cursor:pointer;
+  color:var(--txt);
+  user-select:none;
+}
+
+.menuItem:hover{
+  background:#f3f4f6;
+}
+
+.menuItem.active{
+  background:#111827;
+  color:#fff;
+}
+
+.menuItem.active .menuIcon{
+  stroke:#fff;
+}
+
+.menuIcon{
+  width:18px;
+  height:18px;
+  stroke:#111827;
+  fill:none;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.menuLabel{
+  font-weight:900;
+}
+
+.menuSub{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:2px;
+}
+
+.menuItem.active .menuSub{
+  color:rgba(255,255,255,.75);
+}
+
+/* ======= form/layout ======= */
+.row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+
+@media (max-width: 980px){
+  .row{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+label{
+  font-size:12px;
+  color:var(--muted);
+  display:block;
+  margin:0 0 6px;
+}
+
+input,select,button,textarea{
+  width:100%;
+  box-sizing:border-box;
+  padding:10px;
+  border:1px solid var(--bd);
+  border-radius:10px;
+  font-size:14px;
+  background:#fff;
+}
+
+textarea{
+  min-height:90px;
+  resize:vertical;
+}
+
+button{
+  background:var(--btn);
+  color:#fff;
+  font-weight:900;
+  cursor:pointer;
+  border:1px solid var(--btn);
+}
+
+button.secondary{
+  background:#fff;
+  color:var(--txt);
+  border:1px solid var(--bd);
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.actions{
+  display:flex;
+  gap:12px;
+  margin-top:12px;
+  flex-wrap:wrap;
+}
+
+.actions>*{
+  flex:1 1 220px;
+}
+
+.pill{
+  display:inline-block;
+  border:1px solid var(--bd);
+  background:#fff;
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:12px;
+  color:var(--muted);
+  margin-right:8px;
+  margin-top:6px;
+}
+
+.small{
+  font-size:12px;
+  color:var(--muted);
+}
+
+.warn{
+  color:var(--warn);
+}
+
+.ok{
+  color:var(--ok);
+}
+
+.mono{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:12px;
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+}
+
+th,td{
+  border-bottom:1px solid var(--bd);
+  padding:10px;
+  text-align:left;
+  font-size:14px;
+  vertical-align:top;
+}
+
+th{
+  background:#f3f4f6;
+  font-size:12px;
+  color:var(--muted);
+  font-weight:900;
+}
+
+tr:last-child td{
+  border-bottom:none;
+}
+
+.mutedBox{
+  background:#fff;
+  border:1px solid var(--bd);
+  border-radius:12px;
+  padding:10px;
+  margin-top:10px;
+}
+
+.tag{
+  display:inline-block;
+  border:1px solid var(--bd);
+  border-radius:999px;
+  padding:2px 8px;
+  font-size:12px;
+  margin-left:8px;
+  color:var(--muted);
+}
+
+.tag.sig{
+  border-color:#f59e0b;
+  color:#b45309;
+}
+
+.tag.ns{
+  border-color:#22c55e;
+  color:#065f46;
+}
+
+details{
+  background:#fff;
+  border:1px solid var(--bd);
+  border-radius:12px;
+  padding:10px 12px;
+  margin-top:10px;
+}
+
+details summary{
+  cursor:pointer;
+  font-weight:900;
+}
+
+.grid2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:12px;
+}
+
+@media (max-width: 980px){
+  .grid2{
+    grid-template-columns:1fr;
+  }
+}
+
+.checkboxes{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+}
+
+.checkboxes label{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  margin:0;
+  color:var(--txt);
+  font-size:13px;
+}
+
+.kpiGrid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-top:10px;
+}
+
+.kpi{
+  background:#fff;
+  border:1px solid var(--bd);
+  border-radius:12px;
+  padding:10px;
+}
+
+.kpi .v{
+  font-size:16px;
+  font-weight:900;
+  margin-top:2px;
+}
+
+@media (max-width: 980px){
+  .kpiGrid{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+.hint{
+  border-left:4px solid var(--bd);
+  padding:10px 12px;
+  background:#fff;
+  border-radius:12px;
+  margin-top:10px;
+}
+</style>
+
+</head>
+
+<body>
+<div class="wrap">
+  <h1>AB 工具箱</h1>
+  <p class="note">右上角"三点菜单"切换：SRM 检验 / 最小样本量 / 多维下钻。</p>
+
+  <!-- Top-right menu -->
+  <div class="menuWrap">
+    <button class="dotsBtn" id="dotsBtn" aria-label="Open menu">
+      <svg class="dotsIcon" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round">
+        <circle cx="5" cy="12" r="1.8"></circle>
+        <circle cx="12" cy="12" r="1.8"></circle>
+        <circle cx="19" cy="12" r="1.8"></circle>
+      </svg>
+    </button>
+
+    <div class="dropdown" id="dropdown">
+      <div class="menuItem active" data-tab="tab-srm">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M4 19V5"></path><path d="M4 19H20"></path>
+          <path d="M7 15l3-4 3 3 5-7"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">SRM 检验</div>
+          <div class="menuSub">分流一致性卡方检验</div>
+        </div>
+      </div>
+
+      <div class="menuItem" data-tab="tab-ss">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path>
+          <path d="M9 7v10"></path><path d="M15 7v10"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">最小样本量</div>
+          <div class="menuSub">二项转化率（多实验组）</div>
+        </div>
+      </div>
+
+      <div class="menuItem" data-tab="tab-drill">
+        <svg class="menuIcon" viewBox="0 0 24 24">
+          <path d="M12 2v6"></path><path d="M6 8h12"></path>
+          <path d="M5 22l7-7 7 7"></path>
+        </svg>
+        <div>
+          <div class="menuLabel">多维下钻</div>
+          <div class="menuSub">类别总览 + 明细对比</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 1: SRM
+       ========================= -->
+  <div id="tab-srm" class="panel active">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>分组数 k（2~50）</label>
+          <input id="srm_k" type="number" min="2" max="50" value="2"/>
+        </div>
+        <div>
+          <label>显著性水平 α</label>
+          <select id="srm_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+            <option value="0.001">0.001</option>
+          </select>
+        </div>
+        <div>
+          <label>比例输入</label>
+          <input disabled value="可填 5% 或 0.05（均表示 5%）"/>
+        </div>
+        <div>
+          <label>说明</label>
+          <input disabled value="比例会归一化；若比例和>1 将提示警告"/>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="srm_build">生成分组输入</button>
+        <button type="button" class="secondary" id="srm_reset">重置为 2 组</button>
+        <button type="button" class="secondary" id="srm_fill">填充示例</button>
+      </div>
+
+      <div id="srm_warn" class="hint small" style="display:none;"></div>
+      <div id="srm_table_wrap" style="margin-top:12px;"></div>
+
+      <div class="actions">
+        <button type="button" id="srm_calc" disabled>计算 SRM p 值与结论</button>
+      </div>
+
+      <div id="srm_result" class="mutedBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 2: Sample Size (multi-arm)
+       ========================= -->
+  <div id="tab-ss" class="panel">
+    <div class="card">
+      <p class="note" style="margin-top:0;">
+        支持二项指标（转化/点击率）。可选择 1 对照组 + m 实验组；默认等分流。
+        若选择 Bonferroni，会将单次对比显著性水平设置为 α' = α / m（控制整体一类错误）。
+      </p>
+
+      <div class="row">
+        <div>
+          <label>基准转化率 p₀</label>
+          <input id="ss_p0" placeholder="如 0.046 或 4.6%"/>
+        </div>
+        <div>
+          <label>MDE（相对）</label>
+          <input id="ss_mde" placeholder="如 10% 或 0.10"/>
+        </div>
+        <div>
+          <label>显著性水平 α（整体，双侧）</label>
+          <select id="ss_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+          </select>
+        </div>
+        <div>
+          <label>Power（1-β）</label>
+          <select id="ss_power">
+            <option value="0.80" selected>0.80</option>
+            <option value="0.90">0.90</option>
+            <option value="0.95">0.95</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>实验组个数 m（对照组=1）</label>
+          <input id="ss_m" type="number" min="1" max="10" value="1"/>
+        </div>
+        <div>
+          <label>多重比较校正（对照组 vs 多实验组）</label>
+          <select id="ss_adjust">
+            <option value="none" selected>不校正（每个对比用 α）</option>
+            <option value="bonf">Bonferroni（每个对比用 α/m）</option>
+          </select>
+        </div>
+        <div>
+          <label>分流假设</label>
+          <input disabled value="默认等分流：每组占比 1/(1+m)"/>
+        </div>
+        <div>
+          <label>输出口径</label>
+          <input disabled value="保证每个实验组 vs 对照组都达到目标 power"/>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="ss_calc">计算最小样本量</button>
+        <button type="button" class="secondary" id="ss_fill">填充示例</button>
+        <button type="button" class="secondary" id="ss_reset">重置</button>
+      </div>
+
+      <div id="ss_result" class="mutedBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- =========================
+       TAB 3: Multi-dim drilldown
+       ========================= -->
+  <div id="tab-drill" class="panel">
+    <div class="card">
+      <p class="note" style="margin-top:0;">
+        CSV 表头必须包含：<b>组别</b>、<b>下钻类别</b>、<b>维度</b>、<b>用户数</b>，以及若干<b>指标列</b>。<br/>
+        默认把指标当作<b>比例/转化率</b>（0~1 或 %）。在每个「类别×维度×指标」内做检验：2 组用两比例 z，多组用 2×k 卡方同质性检验。<br/>
+        输出：A 类别总览（显著/不显著一眼可见）+ B 明细对比；下载结果为 UTF-8 with BOM（避免 Excel 乱码）。
+      </p>
+
+      <div class="row">
+        <div>
+          <label>上传 CSV</label>
+          <input id="dr_file" type="file" accept=".csv,text/csv"/>
+        </div>
+        <div>
+          <label>显著性水平 α</label>
+          <select id="dr_alpha">
+            <option value="0.10">0.10</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.01">0.01</option>
+            <option value="0.001">0.001</option>
+          </select>
+        </div>
+        <div>
+          <label>指标识别规则</label>
+          <select id="dr_rule">
+            <option value="auto" selected>自动：0~1 或 % 认为是比例</option>
+            <option value="force_rate">强制：全部指标都按比例算</option>
+          </select>
+        </div>
+        <div>
+          <label>多重比较校正</label>
+          <select id="dr_adjust">
+            <option value="none" selected>不校正</option>
+            <option value="bonf">Bonferroni（保守）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <div class="small">解析状态</div>
+          <div id="dr_status"><span class="pill">未上传</span></div>
+        </div>
+        <div>
+          <div class="small">指标选择（解析后可选）</div>
+          <div id="dr_metricPicker" class="checkboxes"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="dr_compute" disabled>计算并展示结果</button>
+        <button type="button" id="dr_download" class="secondary" disabled>生成并下载本次结果</button>
+        <button type="button" id="dr_demo" class="secondary">下载 demo.csv</button>
+        <button type="button" id="dr_reset" class="secondary">重置</button>
+      </div>
+
+      <div id="dr_resultWrap" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- inlined: shared/utils.js -->
+<script>
+/* =========================
+   Helper functions
+   ========================= */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function parsePctOrDec(s){
+  if(s==null) return NaN;
+  const t=String(s).trim().replace(/\s+/g,'');
+  if(t==='') return NaN;
+  if(t.endsWith('%')) return Number(t.slice(0,-1))/100;
+  return Number(t);
+}
+
+function toNumberMaybe(x){
+  if (x == null) return NaN;
+  const t = String(x).trim();
+  if (t === '') return NaN;
+  if (t.endsWith('%')) {
+    const v = Number(t.slice(0,-1));
+    return Number.isFinite(v) ? v/100 : NaN;
+  }
+  return Number(t);
+}
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+
+function csvEscape(val){
+  const s = String(val ?? '');
+  return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g,'""')}"` : s;
+}
+
+// UTF-8 with BOM to avoid garbled Chinese in Excel
+function downloadCSV_UTF8_BOM(filename, csvText){
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvText], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/* =========================
+   Statistical functions
+   ========================= */
+
+// log-gamma (Lanczos)
+function gammaln(z) {
+  const p=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI) - Math.log(Math.sin(Math.PI*z)) - gammaln(1-z);
+  z -= 1; let x=0.99999999999980993;
+  for (let i=0;i<p.length;i++) x += p[i]/(z+i+1);
+  const t=z+p.length-0.5;
+  return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+
+function gammaincP(a, x) {
+  if (x < 0 || a <= 0) return NaN;
+  if (x === 0) return 0;
+  if (x < a + 1) {
+    let ap=a, sum=1/a, del=sum;
+    for (let n=1;n<=200;n++){
+      ap += 1; del *= x/ap; sum += del;
+      if (Math.abs(del) < Math.abs(sum)*1e-14) break;
+    }
+    return sum * Math.exp(-x + a*Math.log(x) - gammaln(a));
+  } else {
+    let b=x+1-a, c=1/1e-30, d=1/b, h=d;
+    for (let i=1;i<=200;i++){
+      const an=-i*(i-a);
+      b += 2;
+      d = an*d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = b + an/c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1/d;
+      const del = d*c;
+      h *= del;
+      if (Math.abs(del-1) < 1e-14) break;
+    }
+    const q = h * Math.exp(-x + a*Math.log(x) - gammaln(a));
+    return 1 - q;
+  }
+}
+
+function chi2pRight(x, df){
+  const cdf = (x<0)?0:gammaincP(df/2, x/2);
+  return Math.max(0, Math.min(1, 1-cdf));
+}
+
+function erf(x){
+  const sign = x<0?-1:1; x=Math.abs(x);
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const t=1/(1+p*x);
+  const y=1-((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return sign*y;
+}
+
+function normCdf(z){ return 0.5*(1+erf(z/Math.SQRT2)); }
+
+function pvalTwoProp(x1,n1,x2,n2){
+  const pPool = (x1+x2)/(n1+n2);
+  const se = Math.sqrt(pPool*(1-pPool)*(1/n1 + 1/n2));
+  if (se === 0) return 1;
+  const z = (x2/n2 - x1/n1)/se;
+  const p = 2*(1 - normCdf(Math.abs(z)));
+  return Math.max(0, Math.min(1, p));
+}
+
+function fmtP(p){
+  if (!Number.isFinite(p)) return 'NA';
+  if (p < 1e-6) return '<1e-6';
+  if (p < 1e-4) return p.toExponential(2);
+  return p.toFixed(6);
+}
+
+function fmtP_html(p){
+  if (!Number.isFinite(p)) return 'NA';
+  if (p < 1e-6) return '&lt;1e-6';
+  if (p < 1e-4) return p.toExponential(2);
+  return p.toFixed(6);
+}
+
+// Acklam inverse normal
+function normInv(p){
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425, ph=1-pl;
+  let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/
+           ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>ph){q=Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/
+            ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5; r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/
+         (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i=0;i<text.length;i++){
+    const c=text[i], next=text[i+1];
+    if (inQuotes){
+      if (c === '"' && next === '"'){ field+='"'; i++; }
+      else if (c === '"'){ inQuotes=false; }
+      else field+=c;
+    } else {
+      if (c === '"') inQuotes=true;
+      else if (c === ','){ row.push(field); field=''; }
+      else if (c === '\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else if (c === '\r'){ /* ignore */ }
+      else field+=c;
+    }
+  }
+  row.push(field); rows.push(row);
+  while (rows.length && rows[rows.length-1].every(x => (x ?? '').trim() === '')) rows.pop();
+  return rows;
+}
+
+function isRateValue(raw, rule){
+  if (rule === 'force_rate') return true;
+  const t = String(raw ?? '').trim();
+  if (t.endsWith('%')) return true;
+  const v = toNumberMaybe(t);
+  return Number.isFinite(v) && v >= 0 && v <= 1;
+}
+
+function bonferroni(p, m){ return Math.min(1, p*m); }
+</script>
+
+<!-- inlined: function/srm/srm.js -->
+<script>
+/* =========================
+   TAB 1: SRM
+   ========================= */
+const srm = {
+  kEl: document.getElementById('srm_k'),
+  alphaEl: document.getElementById('srm_alpha'),
+  buildBtn: document.getElementById('srm_build'),
+  resetBtn: document.getElementById('srm_reset'),
+  fillBtn: document.getElementById('srm_fill'),
+  calcBtn: document.getElementById('srm_calc'),
+  tableWrap: document.getElementById('srm_table_wrap'),
+  warnEl: document.getElementById('srm_warn'),
+  resultEl: document.getElementById('srm_result'),
+};
+
+function srmBuildTable(k){
+  const rows = [];
+  rows.push(`<table>
+    <thead><tr>
+      <th style="width:22%;">组名</th>
+      <th style="width:26%;">预期分流比例（可填 5% 或 0.05）</th>
+      <th style="width:26%;">实际进组人数（Observed）</th>
+      <th style="width:26%;">期望人数（Expected）</th>
+    </tr></thead><tbody>`);
+  for (let i=0;i<k;i++){
+    const g = i===0 ? 'Group A' : `Group ${String.fromCharCode(65+i)}`;
+    rows.push(`<tr>
+      <td><input class="srm_name" value="${escapeHtml(g)}"></td>
+      <td><input class="srm_share" placeholder="如 5% 或 0.05"></td>
+      <td><input class="srm_obs" placeholder="如 1000"></td>
+      <td class="mono srm_exp">—</td>
+    </tr>`);
+  }
+  rows.push(`</tbody></table>`);
+  srm.tableWrap.innerHTML = rows.join('');
+  srm.calcBtn.disabled = false;
+  srm.resultEl.style.display = 'none';
+  srm.warnEl.style.display = 'none';
+  const update = () => srmUpdateExpected();
+  [...srm.tableWrap.querySelectorAll('.srm_share, .srm_obs')].forEach(el=>el.addEventListener('input', update));
+}
+
+function srmUpdateExpected(){
+  const shareEls = [...srm.tableWrap.querySelectorAll('.srm_share')];
+  const obsEls = [...srm.tableWrap.querySelectorAll('.srm_obs')];
+  const expEls = [...srm.tableWrap.querySelectorAll('.srm_exp')];
+
+  const shares = shareEls.map(e=>parsePctOrDec(e.value));
+  const obs = obsEls.map(e=>Number(e.value));
+  const sumShare = shares.filter(Number.isFinite).reduce((a,b)=>a+b,0);
+  const sumObs = obs.filter(Number.isFinite).reduce((a,b)=>a+b,0);
+
+  if (Number.isFinite(sumShare) && sumShare > 1 + 1e-12){
+    srm.warnEl.style.display='block';
+    srm.warnEl.innerHTML = `<b class="warn">警告：</b> 预期分流比例之和为 <span class="mono">${sumShare.toFixed(6)}</span>（> 1）。仍将按比例归一化计算期望人数。`;
+  } else if (Number.isFinite(sumShare) && sumShare > 0){
+    srm.warnEl.style.display='block';
+    srm.warnEl.innerHTML = `<span class="ok"><b>提示：</b></span> 比例和为 <span class="mono">${sumShare.toFixed(6)}</span>，将自动归一化（无需等于 1）。`;
+  } else {
+    srm.warnEl.style.display='none';
+  }
+
+  if (sumObs > 0 && sumShare > 0){
+    for (let i=0;i<expEls.length;i++){
+      const si = shares[i];
+      if (!Number.isFinite(si)) { expEls[i].textContent='—'; continue; }
+      const ei = sumObs * (si/sumShare);
+      expEls[i].textContent = ei.toFixed(2);
+    }
+  } else {
+    expEls.forEach(e=>e.textContent='—');
+  }
+}
+
+srm.buildBtn.addEventListener('click', ()=>{
+  const k=Math.max(2,Math.min(50,Math.floor(Number(srm.kEl.value||2))));
+  srm.kEl.value=k; srmBuildTable(k);
+});
+
+srm.resetBtn.addEventListener('click', ()=>{ srm.kEl.value=2; srmBuildTable(2); });
+
+srm.fillBtn.addEventListener('click', ()=>{
+  srm.kEl.value=2; srmBuildTable(2);
+  const shareEls=[...srm.tableWrap.querySelectorAll('.srm_share')];
+  const obsEls=[...srm.tableWrap.querySelectorAll('.srm_obs')];
+  shareEls[0].value='50%'; shareEls[1].value='0.5';
+  obsEls[0].value='1000'; obsEls[1].value='2000';
+  srmUpdateExpected();
+});
+
+srm.calcBtn.addEventListener('click', ()=>{
+  const alpha=Number(srm.alphaEl.value);
+  const shareEls=[...srm.tableWrap.querySelectorAll('.srm_share')];
+  const obsEls=[...srm.tableWrap.querySelectorAll('.srm_obs')];
+  const shares=shareEls.map(e=>parsePctOrDec(e.value));
+  const obs=obsEls.map(e=>Number(e.value));
+  const k=shares.length;
+
+  const sumShare=shares.filter(Number.isFinite).reduce((a,b)=>a+b,0);
+  const sumObs=obs.filter(Number.isFinite).reduce((a,b)=>a+b,0);
+
+  if (!(sumShare>0)){ srm.resultEl.style.display='block'; srm.resultEl.innerHTML=`<b>输入错误</b><div class="small">请填写至少一个有效分流比例。</div>`; return; }
+  if (!(sumObs>0)){ srm.resultEl.style.display='block'; srm.resultEl.innerHTML=`<b>输入错误</b><div class="small">请填写至少一个有效人数。</div>`; return; }
+
+  const exp=shares.map(s=>Number.isFinite(s)? (s/sumShare)*sumObs : 0);
+  let chi2=0;
+  for (let i=0;i<k;i++){
+    const O=obs[i], E=exp[i];
+    if (!Number.isFinite(O) || O<0 || E<=0) continue;
+    chi2 += (O-E)*(O-E)/E;
+  }
+  const df=k-1;
+  const p=chi2pRight(chi2,df);
+  const concl=(p<alpha)?`<span class="warn"><b>SRM 异常</b></span>`:`<span class="ok"><b>未发现 SRM 异常</b></span>`;
+  srm.resultEl.style.display='block';
+  srm.resultEl.innerHTML = `<b>SRM 检验结果（卡方 GOF）</b>
+    <div class="small" style="margin-top:6px;">
+      χ²=<span class="mono">${chi2.toFixed(6)}</span>，df=<span class="mono">${df}</span>，p=<span class="mono">${fmtP(p)}</span>，α=<span class="mono">${alpha}</span>，结论：${concl}
+    </div>`;
+});
+
+// Initialize SRM table
+srmBuildTable(2);
+</script>
+
+<!-- inlined: function/sample-size/sample-size.js -->
+<script>
+/* =========================
+   TAB 2: Sample Size (multi-arm)
+   ========================= */
+const ss = {
+  p0: document.getElementById('ss_p0'),
+  mde: document.getElementById('ss_mde'),
+  alpha: document.getElementById('ss_alpha'),
+  power: document.getElementById('ss_power'),
+  m: document.getElementById('ss_m'),
+  adjust: document.getElementById('ss_adjust'),
+  calc: document.getElementById('ss_calc'),
+  fill: document.getElementById('ss_fill'),
+  reset: document.getElementById('ss_reset'),
+  out: document.getElementById('ss_result'),
+};
+
+function ssShowErr(msg){
+  ss.out.style.display='block';
+  ss.out.innerHTML = `<b>输入错误</b><div class="small" style="margin-top:6px;">${escapeHtml(msg)}</div>`;
+}
+
+function ssComputePerGroup(p0, p1, alpha_each, power){
+  const delta = Math.abs(p1 - p0);
+  const pbar = (p0 + p1) / 2;
+
+  const zA = normInv(1 - alpha_each/2);
+  const zB = normInv(power);
+
+  const term1 = zA * Math.sqrt(2 * pbar * (1 - pbar));
+  const term2 = zB * Math.sqrt(p0*(1-p0) + p1*(1-p1));
+
+  const n = Math.pow(term1 + term2, 2) / Math.pow(delta, 2);
+  return { n, delta, pbar, zA, zB, term1, term2 };
+}
+
+ss.calc.addEventListener('click', ()=>{
+  const p0 = parsePctOrDec(ss.p0.value);
+  const rel = parsePctOrDec(ss.mde.value);
+  const alpha = Number(ss.alpha.value);
+  const power = Number(ss.power.value);
+  const m = Math.max(1, Math.min(10, Math.floor(Number(ss.m.value || 1))));
+  ss.m.value = m;
+  const adjust = ss.adjust.value;
+
+  if (!(p0>0 && p0<1)) return ssShowErr('p₀ 需在 (0,1)，如 0.046 或 4.6%。');
+  if (!(rel>0)) return ssShowErr('相对 MDE 需为正数，如 10% 或 0.10。');
+
+  const p1 = p0 * (1 + rel);
+  if (!(p1>0 && p1<1)) return ssShowErr('p₁ 不在 (0,1)，请调整 p₀ 或 MDE。');
+
+  const alpha_each = (adjust === 'bonf') ? (alpha / m) : alpha;
+  if (!(alpha_each>0 && alpha_each<1)) return ssShowErr('α 设置不合法。');
+
+  const comp = ssComputePerGroup(p0, p1, alpha_each, power);
+  const n_per_group = Math.ceil(comp.n);
+
+  const total_groups = 1 + m;
+  const total_N = n_per_group * total_groups;
+  const share = 1 / total_groups;
+  const abs_pp = comp.delta * 100;
+
+  ss.out.style.display='block';
+  ss.out.innerHTML = `
+    <b>计算结果（1 对照组 + ${m} 实验组；等分流）</b>
+    <div class="kpiGrid">
+      <div class="kpi"><div class="small">每组最小样本量</div><div class="v">${n_per_group}</div></div>
+      <div class="kpi"><div class="small">总样本量</div><div class="v">${total_N}</div></div>
+      <div class="kpi"><div class="small">每组分流占比</div><div class="v">${(share*100).toFixed(2)}%</div></div>
+      <div class="kpi"><div class="small">绝对差 Δ</div><div class="v">${abs_pp.toFixed(4)}pp</div></div>
+    </div>
+
+    <div class="small" style="margin-top:10px;">
+      p₀=${(p0*100).toFixed(2)}%，相对 MDE=${(rel*100).toFixed(4)}%，p₁=${(p1*100).toFixed(2)}%。<br/>
+      整体 α=${alpha}（双侧），power=${power}。${adjust==='bonf' ? `Bonferroni：单次对比 α'=${alpha_each.toFixed(6)}=α/m（m=${m}）` : `未做多重比较校正：单次对比 α'=${alpha}` }。
+    </div>
+
+    <div class="mutedBox small" style="margin-top:10px;">
+      <b>使用的公式（两比例检验近似，每组 n）</b><br/>
+      n = [ z<sub>1-α'/2</sub> · √(2·p̄·(1-p̄)) + z<sub>power</sub> · √(p₀(1-p₀)+p₁(1-p₁)) ]² / (p₁-p₀)²
+      <div style="margin-top:8px;">
+        p̄=(p₀+p₁)/2=${comp.pbar.toFixed(6)}；Δ=p₁-p₀=${comp.delta.toFixed(6)}；<br/>
+        z<sub>1-α'/2</sub>=${comp.zA.toFixed(6)}；z<sub>power</sub>=${comp.zB.toFixed(6)}；<br/>
+        term1=${comp.term1.toFixed(6)}；term2=${comp.term2.toFixed(6)}；<br/>
+        n(raw)=${comp.n.toFixed(6)} → n(ceil)=${n_per_group}
+      </div>
+      <div class="warn" style="margin-top:8px;">
+        注：总样本量 = (1+m)×每组 n，用于保证每个实验组 vs 对照组都达到目标 power（不是机械乘法）。
+      </div>
+    </div>
+  `;
+});
+
+ss.fill.addEventListener('click', ()=>{
+  ss.p0.value='4.6%';
+  ss.mde.value='10%';
+  ss.alpha.value='0.05';
+  ss.power.value='0.80';
+  ss.m.value='2';
+  ss.adjust.value='bonf';
+  ss.out.style.display='none';
+});
+
+ss.reset.addEventListener('click', ()=>{
+  ss.p0.value='';
+  ss.mde.value='';
+  ss.alpha.value='0.05';
+  ss.power.value='0.80';
+  ss.m.value='1';
+  ss.adjust.value='none';
+  ss.out.style.display='none';
+});
+</script>
+
+<!-- inlined: function/drilldown/drilldown.js -->
+<script>
+/* =========================
+   TAB 3: Multi-dim drilldown
+   ========================= */
+const DEMO_CSV_TEXT = `组别,下钻类别,维度,用户数,7日内端到端开户成功率
+9.5数字人 对照组,年龄,"[16,18]",27,1
+9.5数字人 对照组,年龄,"[19,23]",137,24.09%
+9.5数字人 对照组,年龄,"[24,29]",244,28.69%
+9.5数字人 对照组,年龄,"[30,34]",188,22.61%
+9.5数字人 对照组,年龄,"[35,39]",219,29.74%
+9.5数字人 对照组,年龄,"[40,44]",262,32.06%
+9.5数字人 对照组,年龄,"[45,49]",279,36.56%
+9.5数字人 对照组,年龄,"[50,54]",253,37.55%
+9.5数字人 对照组,年龄,"[55,59]",232,38.36%
+9.5数字人 对照组,年龄,"[60,64]",140,46.43%
+9.5数字人 对照组,年龄,"[65,69]",66,45.45%
+9.5数字人 对照组,年龄,"[70,74]",29,51.72%
+9.5数字人 对照组,年龄,"[75,79]",11,72.73%
+9.5数字人 实验组,年龄,"[16,18]",27,0.8519
+9.5数字人 实验组,年龄,"[19,23]",125,27.2%
+9.5数字人 实验组,年龄,"[24,29]",238,30.67%
+9.5数字人 实验组,年龄,"[30,34]",186,26.34%
+9.5数字人 实验组,年龄,"[35,39]",207,31.88%
+9.5数字人 实验组,年龄,"[40,44]",256,33.59%
+9.5数字人 实验组,年龄,"[45,49]",280,37.86%`;
+
+const dr = {
+  file: document.getElementById('dr_file'),
+  alpha: document.getElementById('dr_alpha'),
+  rule: document.getElementById('dr_rule'),
+  adjust: document.getElementById('dr_adjust'),
+  status: document.getElementById('dr_status'),
+  picker: document.getElementById('dr_metricPicker'),
+  compute: document.getElementById('dr_compute'),
+  download: document.getElementById('dr_download'),
+  reset: document.getElementById('dr_reset'),
+  demo: document.getElementById('dr_demo'),
+  out: document.getElementById('dr_resultWrap'),
+};
+
+dr.demo.addEventListener('click', ()=>{
+  downloadCSV_UTF8_BOM('demo.csv', DEMO_CSV_TEXT);
+});
+
+let drParsed=null;
+let drLast=null;
+
+function drSetStatus(html){ dr.status.innerHTML = html; }
+function drGetSelectedMetrics(){
+  const checks=[...dr.picker.querySelectorAll('input[type="checkbox"]')];
+  return checks.filter(c=>c.checked).map(c=>c.getAttribute('data-m'));
+}
+function drHardReset(){
+  drParsed=null; drLast=null;
+  dr.file.value='';
+  dr.picker.innerHTML='';
+  dr.compute.disabled=true;
+  dr.download.disabled=true;
+  dr.out.innerHTML='';
+  drSetStatus('<span class="pill">未上传</span>');
+}
+dr.reset.addEventListener('click', drHardReset);
+drHardReset();
+
+dr.file.addEventListener('change', async ()=>{
+  dr.out.innerHTML=''; dr.picker.innerHTML='';
+  dr.compute.disabled=true; dr.download.disabled=true;
+  drLast=null;
+
+  const f=dr.file.files?.[0];
+  if(!f) return;
+
+  const text=await f.text();
+  const arr=parseCSV(text);
+  if(arr.length<2){ drSetStatus('<span class="pill">解析失败</span> CSV 行数不足'); return; }
+
+  const header=arr[0].map(h=>(h??'').trim());
+  const idxGroup=header.indexOf('组别');
+  const idxCat=header.indexOf('下钻类别');
+  const idxDim=header.indexOf('维度');
+  const idxN=header.indexOf('用户数');
+  if(idxGroup<0||idxCat<0||idxDim<0||idxN<0){
+    drSetStatus('<span class="pill">解析失败</span> 缺少必需列：组别/下钻类别/维度/用户数'); return;
+  }
+
+  const metricCols=header.map((h,i)=>({h,i}))
+    .filter(x=>![idxGroup,idxCat,idxDim,idxN].includes(x.i) && x.h!=='')
+    .map(x=>x.h);
+  if(metricCols.length===0){ drSetStatus('<span class="pill">解析失败</span> 未找到任何指标列'); return; }
+
+  const rows=[];
+  for(let r=1;r<arr.length;r++){
+    const line=arr[r]; if(!line||line.length===0) continue;
+    const g=(line[idxGroup]??'').trim();
+    const cat=(line[idxCat]??'').trim();
+    const dim=(line[idxDim]??'').trim();
+    const n=toNumberMaybe(line[idxN]);
+    if(!g||!cat||!dim||!Number.isFinite(n)||n<=0) continue;
+    const obj={'组别':g,'下钻类别':cat,'维度':dim,'用户数':n};
+    for(const m of metricCols){
+      const mi=header.indexOf(m);
+      obj[m]=line[mi]??'';
+    }
+    rows.push(obj);
+  }
+  if(rows.length===0){ drSetStatus('<span class="pill">解析失败</span> 没有有效数据行'); return; }
+
+  const groups=[...new Set(rows.map(x=>x['组别']))];
+  const cats=[...new Set(rows.map(x=>x['下钻类别']))];
+  const dimsByCat=new Map();
+  for(const r of rows){
+    const c=r['下钻类别'];
+    if(!dimsByCat.has(c)) dimsByCat.set(c,new Set());
+    dimsByCat.get(c).add(r['维度']);
+  }
+  drParsed={metricCols,rows,groups,cats,dimsByCat};
+
+  dr.picker.innerHTML='';
+  metricCols.forEach(m=>{
+    const lab=document.createElement('label');
+    lab.innerHTML=`<input type="checkbox" data-m="${escapeHtml(m)}" checked> ${escapeHtml(m)}`;
+    dr.picker.appendChild(lab);
+  });
+
+  drSetStatus(`<span class="pill">已解析</span><span class="pill">组别数：${groups.length}</span><span class="pill">类别数：${cats.length}</span><span class="pill">指标列：${metricCols.length}</span>`);
+  dr.compute.disabled=false;
+});
+
+dr.compute.addEventListener('click', ()=>{
+  if(!drParsed) return;
+  dr.out.innerHTML='';
+  dr.download.disabled=true;
+  drLast=null;
+
+  const alpha=Number(dr.alpha.value);
+  const rule=dr.rule.value;
+  const adjust=dr.adjust.value;
+  const metrics=drGetSelectedMetrics();
+  if(metrics.length===0){ dr.out.innerHTML='<div class="warn">请至少选择一个指标列。</div>'; return; }
+
+  const idx=new Map();
+  for(const r of drParsed.rows){
+    const cat=r['下钻类别'], dim=r['维度'], g=r['组别'];
+    if(!idx.has(cat)) idx.set(cat,new Map());
+    if(!idx.get(cat).has(dim)) idx.get(cat).set(dim,new Map());
+    idx.get(cat).get(dim).set(g,r);
+  }
+
+  let numPairs=0;
+  for(const [,dimSet] of drParsed.dimsByCat.entries()) numPairs += dimSet.size;
+  const mTests = numPairs * metrics.length;
+
+  const groups=drParsed.groups;
+  const detail=[];
+  const catSummary=new Map();
+  let skipped=0;
+
+  for(const cat of drParsed.cats){
+    const dimSet=drParsed.dimsByCat.get(cat)||new Set();
+    let sigCount=0, nsCount=0, minPadj=Infinity;
+    const dimSigSet=new Set();
+    let skippedCat=0;
+
+    for(const dim of dimSet){
+      const gmap=idx.get(cat)?.get(dim)||new Map();
+      for(const metric of metrics){
+        let allPresent=true;
+        const ns=[], rates=[];
+        for(const g of groups){
+          const row=gmap.get(g);
+          if(!row){ allPresent=false; break; }
+          ns.push(row['用户数']);
+          const raw=row[metric];
+          if(isRateValue(raw,rule)) rates.push(toNumberMaybe(raw));
+          else rates.push(NaN);
+        }
+        if(!allPresent){ skipped++; skippedCat++; continue; }
+        const allRate=rates.every(v=>Number.isFinite(v)&&v>=0&&v<=1);
+        if(!allRate){ skipped++; skippedCat++; continue; }
+
+        let p=NaN, testName='', df='—';
+        if(groups.length===2){
+          testName='两比例 z（双侧）';
+          const x1=rates[0]*ns[0], x2=rates[1]*ns[1];
+          p=pvalTwoProp(x1,ns[0],x2,ns[1]);
+        } else {
+          testName='卡方（2×k 同质性）';
+          df=String(groups.length-1);
+          const totalX=rates.reduce((a,v,i)=>a+v*ns[i],0);
+          const totalN=ns.reduce((a,b)=>a+b,0);
+          const pPool=totalX/totalN;
+          let chi2=0;
+          for(let i=0;i<groups.length;i++){
+            const n=ns[i];
+            const o1=rates[i]*n, o0=n-o1;
+            const e1=n*pPool, e0=n*(1-pPool);
+            if(e1>0) chi2 += (o1-e1)*(o1-e1)/e1;
+            if(e0>0) chi2 += (o0-e0)*(o0-e0)/e0;
+          }
+          p=chi2pRight(chi2,groups.length-1);
+        }
+
+        const pAdj=(adjust==='bonf'&&Number.isFinite(p))?bonferroni(p,mTests):p;
+
+        let direction='';
+        if(groups.length===2){
+          const diff=rates[1]-rates[0];
+          const hi=diff>=0?groups[1]:groups[0];
+          const lo=diff>=0?groups[0]:groups[1];
+          direction=`${hi} 高 / ${lo} 低（${(Math.abs(diff)*100).toFixed(2)}pp）`;
+        } else {
+          const tmp=groups.map((g,i)=>({g,r:rates[i]})).sort((a,b)=>b.r-a.r);
+          const top=tmp[0], bot=tmp[tmp.length-1];
+          direction=`${top.g} 最高 / ${bot.g} 最低（${((top.r-bot.r)*100).toFixed(2)}pp）`;
+        }
+
+        const isSig=Number.isFinite(pAdj)&&pAdj<alpha;
+        if(isSig){ sigCount++; dimSigSet.add(dim); if(pAdj<minPadj) minPadj=pAdj; }
+        else nsCount++;
+
+        detail.push({cat,dim,metric,testName,df,p,pAdj,isSig,direction,groups,ns,rates});
+      }
+    }
+
+    catSummary.set(cat,{
+      cat,sigCount,nsCount,dimSigCount:dimSigSet.size,
+      minPadj:(minPadj===Infinity?NaN:minPadj),
+      skippedCount:skippedCat
+    });
+  }
+
+  const overviewRows=[...catSummary.values()].sort((a,b)=>{
+    const as=a.sigCount>0?0:1, bs=b.sigCount>0?0:1;
+    if(as!==bs) return as-bs;
+    if(b.sigCount!==a.sigCount) return b.sigCount-a.sigCount;
+    const ap=Number.isFinite(a.minPadj)?a.minPadj:1;
+    const bp=Number.isFinite(b.minPadj)?b.minPadj:1;
+    return ap-bp;
+  });
+
+  const sigCats=overviewRows.filter(x=>x.sigCount>0).length;
+  const nsCats=overviewRows.length-sigCats;
+  const adjText=(adjust==='bonf')?`已启用 Bonferroni（m=${mTests}）`:`未做多重比较校正`;
+
+  let html=`
+    <div class="mutedBox small">
+      <b>A. 类别总览</b>：α=${alpha}，${escapeHtml(adjText)}。
+      ${skipped?`<div class="warn" style="margin-top:6px;">有 ${skipped} 条（类别×维度×指标）未计算：缺组数据或指标非比例。</div>`:''}
+    </div>
+    <div class="kpiGrid">
+      <div class="kpi"><div class="small">类别总数</div><div class="v">${overviewRows.length}</div></div>
+      <div class="kpi"><div class="small">有显著差异类别</div><div class="v">${sigCats}</div></div>
+      <div class="kpi"><div class="small">无显著差异类别</div><div class="v">${nsCats}</div></div>
+      <div class="kpi"><div class="small">参与检验指标数</div><div class="v">${metrics.length}</div></div>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:22%;">下钻类别</th>
+        <th style="width:16%;">结论</th>
+        <th style="width:16%;">显著条数</th>
+        <th style="width:16%;">涉及维度数</th>
+        <th style="width:16%;">最小校正后 p</th>
+        <th style="width:14%;">未计算条数</th>
+      </tr></thead><tbody>
+  `;
+  for(const c of overviewRows){
+    const tag=c.sigCount>0?`<span class="tag sig">有显著差异</span>`:`<span class="tag ns">无显著差异</span>`;
+    html += `<tr>
+      <td>${escapeHtml(c.cat)}</td>
+      <td>${tag}</td>
+      <td>${c.sigCount}</td>
+      <td>${c.dimSigCount}</td>
+      <td class="mono">${Number.isFinite(c.minPadj)?fmtP_html(c.minPadj):'—'}</td>
+      <td>${c.skippedCount}</td>
+    </tr>`;
+  }
+  html += `</tbody></table>`;
+
+  html += `<div class="mutedBox small" style="margin-top:12px;"><b>B. 明细对比</b>：维度×指标逐条展示（显著/不显著 + 方向）。</div>`;
+
+  const detailByCat=new Map();
+  for(const d of detail){
+    if(!detailByCat.has(d.cat)) detailByCat.set(d.cat,[]);
+    detailByCat.get(d.cat).push(d);
+  }
+
+  for(const c of overviewRows){
+    const rows=(detailByCat.get(c.cat)||[]).slice().sort((a,b)=>{
+      const as=a.isSig?0:1, bs=b.isSig?0:1;
+      if(as!==bs) return as-bs;
+      const ap=Number.isFinite(a.pAdj)?a.pAdj:1;
+      const bp=Number.isFinite(b.pAdj)?b.pAdj:1;
+      if(ap!==bp) return ap-bp;
+      return (a.dim||'').localeCompare(b.dim||'');
+    });
+    const headTag=c.sigCount>0?`<span class="tag sig">有显著</span>`:`<span class="tag ns">无显著</span>`;
+    html += `<details ${c.sigCount>0?'open':''}>
+      <summary>${escapeHtml(c.cat)} ${headTag} <span class="tag">${rows.length} 条明细</span></summary>
+      <table>
+        <thead><tr>
+          <th style="width:16%;">维度</th>
+          <th style="width:16%;">指标</th>
+          <th style="width:12%;">p 值</th>
+          <th style="width:12%;">校正后 p</th>
+          <th style="width:14%;">显著性</th>
+          <th style="width:20%;">方向</th>
+          <th style="width:10%;">各组值</th>
+        </tr></thead><tbody>`;
+    for(const r of rows){
+      const sigTag=r.isSig?`<span class="tag sig">显著</span>`:`<span class="tag ns">不显著</span>`;
+      const rateList=r.groups.map((g,i)=>`${escapeHtml(g)}=${(r.rates[i]*100).toFixed(2)}% (n=${r.ns[i]})`).join('；');
+      html += `<tr>
+        <td>${escapeHtml(r.dim)}</td>
+        <td>${escapeHtml(r.metric)}<div class="small">${escapeHtml(r.testName)} ${r.df==='—'?'':('df='+escapeHtml(r.df))}</div></td>
+        <td class="mono">${fmtP_html(r.p)}</td>
+        <td class="mono">${fmtP_html(r.pAdj)}</td>
+        <td>${sigTag}</td>
+        <td>${escapeHtml(r.direction)}</td>
+        <td class="small">${rateList}</td>
+      </tr>`;
+    }
+    html += `</tbody></table></details>`;
+  }
+
+  dr.out.innerHTML = html;
+
+  // prepare for download
+  const overviewForDL = overviewRows.map(c=>({
+    category: c.cat,
+    conclusion: c.sigCount>0 ? '有显著差异' : '无显著差异',
+    sig_count: c.sigCount,
+    dim_sig_count: c.dimSigCount,
+    min_p_adj: Number.isFinite(c.minPadj) ? c.minPadj : '',
+    skipped_count: c.skippedCount
+  }));
+  const detailForDL = detail.map(d=>({
+    category: d.cat,
+    dimension: d.dim,
+    metric: d.metric,
+    significance: d.isSig ? '显著' : '不显著',
+    test: d.testName,
+    df: d.df,
+    p: Number.isFinite(d.p) ? d.p : '',
+    p_adj: Number.isFinite(d.pAdj) ? d.pAdj : '',
+    direction: d.direction,
+    group_values: d.groups.map((g,i)=>`${g}:${(d.rates[i]*100).toFixed(4)}%(n=${d.ns[i]})`).join(' | ')
+  }));
+
+  drLast = {alpha, adjust, mTests, metrics, overviewForDL, detailForDL};
+  dr.download.disabled = false;
+});
+
+dr.download.addEventListener('click', ()=>{
+  if(!drLast) return;
+  const ts=new Date();
+  const fname=`ab_multidim_drilldown_${ts.getFullYear()}${pad2(ts.getMonth()+1)}${pad2(ts.getDate())}_${pad2(ts.getHours())}${pad2(ts.getMinutes())}${pad2(ts.getSeconds())}.csv`;
+
+  const header = [
+    '板块','alpha','校正','mTests',
+    '下钻类别','结论/显著性','显著条数','涉及维度数','最小p_adj','未计算条数',
+    '维度','指标','检验','df','p','p_adj','方向','各组值'
+  ];
+
+  const lines=[];
+  lines.push(header.map(csvEscape).join(','));
+
+  for(const r of drLast.overviewForDL){
+    lines.push([
+      'A-类别总览',
+      drLast.alpha, drLast.adjust, drLast.mTests,
+      r.category, r.conclusion, r.sig_count, r.dim_sig_count, r.min_p_adj, r.skipped_count,
+      '', '', '', '', '', '', '', ''
+    ].map(csvEscape).join(','));
+  }
+
+  lines.push(['B-明细对比', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''].map(csvEscape).join(','));
+
+  for(const d of drLast.detailForDL){
+    lines.push([
+      'B-明细对比',
+      drLast.alpha, drLast.adjust, drLast.mTests,
+      d.category, d.significance, '', '', '', '',
+      d.dimension, d.metric, d.test, d.df, d.p, d.p_adj, d.direction, d.group_values
+    ].map(csvEscape).join(','));
+  }
+
+  downloadCSV_UTF8_BOM(fname, lines.join('\n'));
+});
+</script>
+
+<!-- inlined: shared/app.js -->
+<script>
+/* =========================
+   Menu behavior (3 dots)
+   ========================= */
+const dotsBtn = document.getElementById('dotsBtn');
+const dropdown = document.getElementById('dropdown');
+
+function closeDropdown(){ dropdown.classList.remove('open'); }
+function toggleDropdown(){ dropdown.classList.toggle('open'); }
+
+dotsBtn.addEventListener('click', (e)=>{ e.stopPropagation(); toggleDropdown(); });
+document.addEventListener('click', ()=> closeDropdown());
+dropdown.addEventListener('click', (e)=> e.stopPropagation());
+
+function switchTab(tabId){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.menuItem').forEach(i=>i.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  dropdown.querySelector(`.menuItem[data-tab="${tabId}"]`).classList.add('active');
+  closeDropdown();
+}
+
+dropdown.querySelectorAll('.menuItem').forEach(item=>{
+  item.addEventListener('click', ()=> switchTab(item.dataset.tab));
+});
+
+/* =========================
+   Utility functions
+   ========================= */
+function pad2(n){ return String(n).padStart(2,'0'); }
+
+/* =========================
+   Application initialization
+   ========================= */
+console.log('AB工具箱已加载完成');
+console.log('功能模块：SRM检验、最小样本量计算、多维下钻分析');
+
+// 确保在DOM加载完成后执行
+document.addEventListener('DOMContentLoaded', function() {
+  console.log('DOM已完全加载');
+  
+  // 检查所有必需元素是否存在
+  const requiredElements = [
+    'dotsBtn', 'dropdown', 'tab-srm', 'tab-ss', 'tab-drill',
+    'srm_k', 'srm_alpha', 'srm_build', 'srm_reset', 'srm_fill', 'srm_calc',
+    'ss_p0', 'ss_mde', 'ss_alpha', 'ss_power', 'ss_m', 'ss_adjust', 'ss_calc',
+    'dr_file', 'dr_alpha', 'dr_rule', 'dr_adjust', 'dr_compute', 'dr_download'
+  ];
+  
+  const missingElements = requiredElements.filter(id => !document.getElementById(id));
+  if (missingElements.length > 0) {
+    console.warn('缺少以下元素：', missingElements);
+  } else {
+    console.log('所有必需元素都已找到');
+  }
+  
+  // 初始化默认标签页
+  switchTab('tab-srm');
+});
+</script>
+
+</body>
+</html>
